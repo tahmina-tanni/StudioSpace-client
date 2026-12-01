@@ -1,20 +1,31 @@
 "use client";
 
-import { useState } from "react";
+import { useState, Suspense } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { Eye, EyeOff, Building2, ArrowRight, Lock } from "lucide-react";
 import { signIn } from "@/lib/auth-client";
 
-export default function LoginPage() {
+function getSafeCallbackUrl(rawUrl) {
+  if (typeof rawUrl === "string" && rawUrl.startsWith("/") && !rawUrl.startsWith("//")) {
+    return rawUrl;
+  }
+  return "/";
+}
+
+function LoginFormContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const safeCallbackUrl = getSafeCallbackUrl(searchParams.get("callbackUrl"));
+
   const [formData, setFormData] = useState({
     email: "",
     password: ""
   });
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
 
   const handleChange = (e) => {
     setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
@@ -42,7 +53,7 @@ export default function LoginPage() {
       }
 
       toast.success("Welcome back to StudioSpace!");
-      router.push("/");
+      router.push(safeCallbackUrl);
     } catch (err) {
       toast.error(err.message || "Failed to sign in. Please verify your connection.");
     } finally {
@@ -50,8 +61,36 @@ export default function LoginPage() {
     }
   };
 
+  const handleGoogleSignIn = async () => {
+    if (googleLoading || loading) return;
+    setGoogleLoading(true);
+    try {
+      const fullCallbackUrl =
+        typeof window !== "undefined"
+          ? `${window.location.origin}${safeCallbackUrl}`
+          : safeCallbackUrl;
+      const result = await signIn.social({
+        provider: "google",
+        callbackURL: fullCallbackUrl
+      });
+      if (result?.error) {
+        toast.error(
+          result.error.message ||
+            "Google OAuth is not configured on the server yet. Please sign in with email and password."
+        );
+      }
+    } catch (err) {
+      toast.error(
+        err?.message ||
+          "Google OAuth is unavailable. Please ensure GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are configured."
+      );
+    } finally {
+      setGoogleLoading(false);
+    }
+  };
+
   return (
-    <div className="flex min-h-screen flex-col justify-center bg-neutral-50 px-4 py-12 sm:px-6 lg:px-8">
+    <div className="flex min-h-screen flex-col justify-center bg-neutral-50 px-4 py-12 sm:px-6 lg:px-8 dark:bg-neutral-950">
       <div className="sm:mx-auto sm:w-full sm:max-w-md">
         {/* Brand Header */}
         <Link href="/" className="flex items-center justify-center gap-3">
@@ -163,12 +202,13 @@ export default function LoginPage() {
             </div>
           </form>
 
-          {/* Social Sign-In Placeholder Notice */}
+          {/* Google Social Sign-In */}
           <div className="mt-6 border-t border-neutral-100 pt-6">
             <button
               type="button"
-              onClick={() => toast.info("Google OAuth is not configured yet. Please sign in with your email and password.")}
-              className="flex w-full items-center justify-center gap-3 rounded-xl border border-neutral-300 bg-white py-3 px-4 text-xs font-semibold text-neutral-700 shadow-sm transition hover:bg-neutral-50"
+              disabled={googleLoading || loading}
+              onClick={handleGoogleSignIn}
+              className="flex w-full items-center justify-center gap-3 rounded-xl border border-neutral-300 bg-white py-3 px-4 text-xs font-semibold text-neutral-700 shadow-sm transition hover:bg-neutral-50 disabled:opacity-60 disabled:cursor-not-allowed"
             >
               <svg className="h-4 w-4" viewBox="0 0 24 24">
                 <path
@@ -188,11 +228,25 @@ export default function LoginPage() {
                   d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.33 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98z"
                 />
               </svg>
-              <span>Continue with Google (Configuring Soon)</span>
+              <span>{googleLoading ? "Connecting to Google..." : "Continue with Google"}</span>
             </button>
           </div>
         </div>
       </div>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center bg-neutral-50">
+          <div className="h-8 w-8 animate-spin rounded-full border-4 border-amber-500 border-t-transparent" />
+        </div>
+      }
+    >
+      <LoginFormContent />
+    </Suspense>
   );
 }

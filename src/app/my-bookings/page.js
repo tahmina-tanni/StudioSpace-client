@@ -66,7 +66,7 @@ export default function MyBookingsPage() {
   // Redirect unauthenticated users to /login
   useEffect(() => {
     if (!isPending && !session?.user) {
-      router.push("/login");
+      router.push("/login?callbackUrl=%2Fmy-bookings");
     }
   }, [isPending, session, router]);
 
