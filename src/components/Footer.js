@@ -8,7 +8,7 @@ export default function Footer() {
   const currentYear = 2026;
 
   return (
-    <footer className="border-t border-neutral-200 bg-white text-neutral-700">
+    <footer className="border-t border-neutral-200 bg-white text-neutral-700 dark:border-neutral-800 dark:bg-neutral-950 dark:text-neutral-300">
       <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-5">
           {/* Brand Info */}
@@ -17,12 +17,12 @@ export default function Footer() {
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-neutral-900 text-white">
                 <Building2 className="h-5 w-5 text-amber-400" />
               </div>
-              <span className="text-xl font-bold tracking-tight text-neutral-900">
+              <span className="text-xl font-bold tracking-tight text-neutral-900 dark:text-white">
                 Studio<span className="text-amber-600">Space</span>
               </span>
             </Link>
 
-            <p className="text-sm text-neutral-600 max-w-sm leading-relaxed">
+            <p className="text-sm text-neutral-600 dark:text-neutral-400 max-w-sm leading-relaxed">
               The premier peer-to-peer marketplace empowering creators to discover, book, and monetize production studios, photo lofts, and sound stages worldwide.
             </p>
 
@@ -97,7 +97,7 @@ export default function Footer() {
 
           {/* Categories */}
           <div className="space-y-3">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-neutral-900">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-neutral-900 dark:text-white">
               Disciplines
             </h3>
             <ul className="space-y-2 text-sm">
@@ -118,7 +118,12 @@ export default function Footer() {
               </li>
               <li>
                 <Link href="/studios?category=music-suites" className="hover:text-amber-600 transition">
-                  Music Recording
+                  Music Suites
+                </Link>
+              </li>
+              <li>
+                <Link href="/studios?category=art-workshops" className="hover:text-amber-600 transition">
+                  Art Workshops
                 </Link>
               </li>
             </ul>
