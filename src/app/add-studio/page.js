@@ -60,6 +60,8 @@ export default function AddStudioPage() {
 
   const [selectedAmenities, setSelectedAmenities] = useState([]);
   const [customAmenityInput, setCustomAmenityInput] = useState("");
+  const [galleryImages, setGalleryImages] = useState([]);
+  const [galleryInput, setGalleryInput] = useState("");
   const [errors, setErrors] = useState({});
   const [touched, setTouched] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -67,7 +69,7 @@ export default function AddStudioPage() {
   // 1. Client-side authentication guard redirect
   useEffect(() => {
     if (!isPending && !session?.user) {
-      router.push("/login");
+      router.push("/login?callbackUrl=%2Fadd-studio");
     }
   }, [isPending, session, router]);
 
@@ -118,6 +120,34 @@ export default function AddStudioPage() {
 
   const removeAmenity = (amenityToRemove) => {
     setSelectedAmenities((prev) => prev.filter((a) => a !== amenityToRemove));
+  };
+
+  const handleAddGalleryImage = (e) => {
+    e.preventDefault();
+    const trimmed = galleryInput.trim();
+    if (!trimmed) return;
+    if (galleryImages.length >= 8) {
+      toast.error("You can add up to 8 additional gallery photos.");
+      return;
+    }
+    try {
+      const parsed = new URL(trimmed);
+      if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+        toast.error("Gallery image URL must use http or https protocol.");
+        return;
+      }
+    } catch {
+      toast.error("Please enter a valid gallery image URL.");
+      return;
+    }
+    if (!galleryImages.includes(trimmed)) {
+      setGalleryImages((prev) => [...prev, trimmed]);
+    }
+    setGalleryInput("");
+  };
+
+  const removeGalleryImage = (urlToRemove) => {
+    setGalleryImages((prev) => prev.filter((u) => u !== urlToRemove));
   };
 
   // Validation Logic
@@ -280,6 +310,7 @@ export default function AddStudioPage() {
         securityDeposit: Number(formData.securityDeposit),
         capacity: Number(formData.capacity),
         imageUrl: formData.imageUrl.trim(),
+        galleryImages,
         overview: formData.overview.trim(),
         features: selectedAmenities
       };
@@ -739,6 +770,57 @@ export default function AddStudioPage() {
                   <p className="mt-1.5 text-[11px] text-neutral-400">
                     Must be a valid web image URL (HTTP or HTTPS).
                   </p>
+                </div>
+
+                {/* Additional Gallery Photos (Optional) */}
+                <div>
+                  <label htmlFor="galleryImageInput" className="block text-xs font-bold uppercase tracking-wider text-neutral-700">
+                    Gallery Photos <span className="font-normal normal-case text-neutral-400">(Optional, up to 8)</span>
+                  </label>
+                  <div className="mt-2 flex gap-2">
+                    <input
+                      id="galleryImageInput"
+                      type="url"
+                      value={galleryInput}
+                      onChange={(e) => setGalleryInput(e.target.value)}
+                      placeholder="https://images.unsplash.com/..."
+                      className="block flex-1 rounded-xl border border-neutral-200 px-4 py-2.5 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-200"
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          handleAddGalleryImage(e);
+                        }
+                      }}
+                    />
+                    <button
+                      type="button"
+                      onClick={handleAddGalleryImage}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-neutral-100 px-4 py-2.5 text-xs font-bold text-neutral-800 transition hover:bg-neutral-200"
+                    >
+                      <Plus className="h-4 w-4" />
+                      <span>Add Photo</span>
+                    </button>
+                  </div>
+                  {galleryImages.length > 0 && (
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {galleryImages.map((url, idx) => (
+                        <span
+                          key={`${url}-${idx}`}
+                          className="inline-flex max-w-xs items-center gap-1.5 rounded-lg bg-neutral-100 px-2.5 py-1 text-xs font-medium text-neutral-700"
+                        >
+                          <span className="truncate">Photo {idx + 1}: {url}</span>
+                          <button
+                            type="button"
+                            onClick={() => removeGalleryImage(url)}
+                            className="rounded p-0.5 text-neutral-400 transition hover:bg-neutral-200 hover:text-neutral-700"
+                            aria-label={`Remove gallery photo ${idx + 1}`}
+                          >
+                            <X className="h-3 w-3" />
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
                 {/* Studio Overview */}

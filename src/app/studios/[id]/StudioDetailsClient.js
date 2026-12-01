@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
   MapPin,
   Star,
   ShieldCheck,
@@ -24,6 +26,26 @@ export default function StudioDetailsClient({ studio }) {
   const router = useRouter();
   const { data: session, isPending } = useSession();
   const [isBookingModalOpen, setIsBookingModalOpen] = useState(false);
+  const [activeImageIndex, setActiveImageIndex] = useState(0);
+
+  const galleryImages = Array.from(
+    new Set(
+      [
+        studio.imageUrl,
+        ...(Array.isArray(studio.galleryImages) ? studio.galleryImages : [])
+      ].filter((url) => typeof url === "string" && url.trim().length > 0)
+    )
+  );
+
+  const safeImageIndex = activeImageIndex < galleryImages.length ? activeImageIndex : 0;
+
+  const handlePrevImage = () => {
+    setActiveImageIndex((prev) => (prev - 1 + galleryImages.length) % galleryImages.length);
+  };
+
+  const handleNextImage = () => {
+    setActiveImageIndex((prev) => (prev + 1) % galleryImages.length);
+  };
 
   const handleBookClick = () => {
     if (isPending) {
@@ -32,7 +54,8 @@ export default function StudioDetailsClient({ studio }) {
 
     if (!session?.user) {
       toast.info("Please log in to book this studio.");
-      router.push("/login");
+      const target = encodeURIComponent(`/studios/${studio._id}`);
+      router.push(`/login?callbackUrl=${target}`);
       return;
     }
 
@@ -88,16 +111,67 @@ export default function StudioDetailsClient({ studio }) {
           </div>
         </div>
 
-        {/* Primary Studio Image */}
-        <div className="overflow-hidden rounded-3xl border border-neutral-200/80 bg-neutral-100 shadow-sm">
-          <div className="relative aspect-[16/9] w-full max-h-[540px]">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={studio.imageUrl}
-              alt={studio.title}
-              className="h-full w-full object-cover object-center"
-            />
+        {/* Studio Image Gallery Carousel */}
+        <div className="space-y-3">
+          <div className="overflow-hidden rounded-3xl border border-neutral-200/80 bg-neutral-100 shadow-sm dark:border-neutral-800 dark:bg-neutral-900">
+            <div className="relative aspect-[16/9] w-full max-h-[540px]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={galleryImages[safeImageIndex] || studio.imageUrl}
+                alt={`${studio.title} — photo ${safeImageIndex + 1}`}
+                className="h-full w-full object-cover object-center transition-all duration-300"
+              />
+
+              {galleryImages.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={handlePrevImage}
+                    aria-label="Previous photo"
+                    className="absolute left-4 top-1/2 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-full bg-neutral-900/70 text-white backdrop-blur-sm transition hover:bg-neutral-900"
+                  >
+                    <ChevronLeft className="h-5 w-5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleNextImage}
+                    aria-label="Next photo"
+                    className="absolute right-4 top-1/2 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-full bg-neutral-900/70 text-white backdrop-blur-sm transition hover:bg-neutral-900"
+                  >
+                    <ChevronRight className="h-5 w-5" />
+                  </button>
+                  <div className="absolute bottom-4 right-4 rounded-full bg-neutral-900/75 px-3 py-1 text-xs font-semibold text-white backdrop-blur-sm">
+                    {safeImageIndex + 1} / {galleryImages.length}
+                  </div>
+                </>
+              )}
+            </div>
           </div>
+
+          {galleryImages.length > 1 && (
+            <div className="flex gap-3 overflow-x-auto pb-1">
+              {galleryImages.map((imgUrl, idx) => (
+                <button
+                  key={`${imgUrl}-${idx}`}
+                  type="button"
+                  onClick={() => setActiveImageIndex(idx)}
+                  aria-label={`View photo ${idx + 1}`}
+                  className={`relative h-16 w-24 shrink-0 overflow-hidden rounded-xl border-2 transition ${
+                    idx === safeImageIndex
+                      ? "border-amber-500 ring-2 ring-amber-500/30"
+                      : "border-transparent opacity-70 hover:opacity-100"
+                  }`}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={imgUrl}
+                    alt={`${studio.title} thumbnail ${idx + 1}`}
+                    className="h-full w-full object-cover"
+                  />
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Layout Content: Two Columns (Details + Booking Card) */}
