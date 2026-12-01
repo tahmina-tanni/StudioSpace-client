@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useMemo, useEffect, useCallback, useRef } from "react";
+import { useState, useMemo, useEffect, useCallback, useRef, Suspense } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { Search, MapPin, Star, SlidersHorizontal, RotateCcw, Building2, AlertCircle } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
@@ -10,14 +11,36 @@ import { studioCategories } from "@/data/mockData";
 const FALLBACK_STUDIO_IMAGE =
   "https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?q=80&w=1200&auto=format&fit=crop";
 
-export default function ExploreStudiosPage() {
+function resolveCategoryFromParam(rawCategory) {
+  if (!rawCategory || typeof rawCategory !== "string") return "all";
+  const normalized = rawCategory.trim().toLowerCase();
+  const match = studioCategories.find(
+    (cat) => cat.slug.toLowerCase() === normalized || cat.name.toLowerCase() === normalized
+  );
+  return match ? match.name : "all";
+}
+
+function ExploreStudiosContent() {
+  const searchParams = useSearchParams();
+  const urlCategoryParam = searchParams.get("category");
+
   const [studios, setStudios] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
 
   const [searchTerm, setSearchTerm] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState("all");
+  const [selectedCategory, setSelectedCategory] = useState(() =>
+    resolveCategoryFromParam(urlCategoryParam)
+  );
   const [maxPrice, setMaxPrice] = useState(200);
+
+  // Sync category selection if URL query parameter changes while on /studios
+  useEffect(() => {
+    const resolved = resolveCategoryFromParam(urlCategoryParam);
+    Promise.resolve().then(() => {
+      setSelectedCategory(resolved);
+    });
+  }, [urlCategoryParam]);
 
   const abortControllerRef = useRef(null);
 
@@ -100,12 +123,13 @@ export default function ExploreStudiosPage() {
   // Filter studios based on search term, category, and price
   const filteredStudios = useMemo(() => {
     return studios.filter((studio) => {
-      // Search matching title or location
+      // Search matching title, location, or category
       const query = searchTerm.toLowerCase().trim();
       const title = typeof studio.title === "string" ? studio.title.toLowerCase() : "";
       const location = typeof studio.location === "string" ? studio.location.toLowerCase() : "";
+      const category = typeof studio.category === "string" ? studio.category.toLowerCase() : "";
       const matchesSearch =
-        query === "" || title.includes(query) || location.includes(query);
+        query === "" || title.includes(query) || location.includes(query) || category.includes(query);
 
       // Category matching
       const matchesCategory =
@@ -131,20 +155,20 @@ export default function ExploreStudiosPage() {
     maxPrice < priceLimits.max;
 
   return (
-    <div className="flex min-h-screen flex-col bg-white">
+    <div className="flex min-h-screen flex-col bg-white dark:bg-neutral-950">
       <Navbar />
 
-      <main className="flex-1 bg-neutral-50/60 pb-24">
+      <main className="flex-1 bg-neutral-50/60 pb-24 dark:bg-neutral-950">
         {/* Page Header */}
-        <div className="border-b border-neutral-200/80 bg-white py-12 lg:py-16">
+        <div className="border-b border-neutral-200/80 bg-white py-12 lg:py-16 dark:border-neutral-800 dark:bg-neutral-900">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="inline-block rounded-md bg-amber-100 px-3 py-1 text-xs font-semibold tracking-wider text-amber-800 uppercase">
+            <div className="inline-block rounded-md bg-amber-100 px-3 py-1 text-xs font-semibold tracking-wider text-amber-800 uppercase dark:bg-amber-500/20 dark:text-amber-300">
               Production Workspaces & Creative Sets
             </div>
-            <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-neutral-900 sm:text-5xl">
+            <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-neutral-900 dark:text-white sm:text-5xl">
               Explore Creative Studios
             </h1>
-            <p className="mt-3 max-w-3xl text-base text-neutral-600 sm:text-lg">
+            <p className="mt-3 max-w-3xl text-base text-neutral-600 dark:text-neutral-400 sm:text-lg">
               Book photography stages, soundproof music suites, film locations, and podcast rooms by the hour directly from local creators.
             </p>
           </div>
@@ -487,5 +511,23 @@ export default function ExploreStudiosPage() {
 
       <Footer />
     </div>
+  );
+}
+
+export default function ExploreStudiosPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen flex-col bg-white dark:bg-neutral-950">
+          <Navbar />
+          <main className="flex flex-1 items-center justify-center py-32">
+            <div className="h-10 w-10 animate-spin rounded-full border-4 border-amber-500 border-t-transparent" />
+          </main>
+          <Footer />
+        </div>
+      }
+    >
+      <ExploreStudiosContent />
+    </Suspense>
   );
 }
