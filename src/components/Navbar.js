@@ -3,18 +3,47 @@
 import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Menu, X, Sparkles, Building2, User, LogOut, LayoutDashboard, Calendar } from "lucide-react";
+import { Menu, X, Sparkles, Building2, LogOut, LayoutDashboard, Calendar, Sun, Moon } from "lucide-react";
 import { toast } from "sonner";
 import { useSession, signOut } from "@/lib/auth-client";
+import { useTheme } from "@/components/ThemeProvider";
 
 export default function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState(null);
   const dropdownRef = useRef(null);
   const pathname = usePathname();
   const router = useRouter();
 
   const { data: session, isPending } = useSession();
+  const { theme, toggleTheme } = useTheme();
+
+  const renderUserAvatar = (sizeClass) => {
+    const userImage = session?.user?.image;
+    const showImage = Boolean(userImage && failedAvatarUrl !== userImage);
+    const fallbackInitial = session?.user?.name
+      ? session.user.name.charAt(0).toUpperCase()
+      : "U";
+
+    return (
+      <div
+        className={`flex ${sizeClass} shrink-0 items-center justify-center overflow-hidden rounded-lg bg-amber-500 font-bold text-white`}
+      >
+        {showImage ? (
+          /* eslint-disable-next-line @next/next/no-img-element */
+          <img
+            src={userImage}
+            alt={session?.user?.name || "User avatar"}
+            className="h-full w-full object-cover"
+            onError={() => setFailedAvatarUrl(userImage)}
+          />
+        ) : (
+          fallbackInitial
+        )}
+      </div>
+    );
+  };
 
   const navLinks = [
     { name: "Home", href: "/" },
@@ -52,15 +81,15 @@ export default function Navbar() {
   };
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-neutral-200/80 bg-white/90 backdrop-blur-md transition-all">
+    <header className="sticky top-0 z-50 w-full border-b border-neutral-200/80 bg-white/90 backdrop-blur-md transition-all dark:border-neutral-800 dark:bg-neutral-950/90">
       <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         {/* Brand Logo */}
         <Link href="/" className="group flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-neutral-900 to-neutral-800 text-white shadow-md transition-transform group-hover:scale-105">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-neutral-900 to-neutral-800 text-white shadow-md transition-transform group-hover:scale-105 dark:from-neutral-800 dark:to-neutral-700">
             <Building2 className="h-6 w-6 text-amber-400" />
           </div>
           <div className="flex flex-col">
-            <span className="text-xl font-bold tracking-tight text-neutral-900 transition-colors group-hover:text-amber-600">
+            <span className="text-xl font-bold tracking-tight text-neutral-900 transition-colors group-hover:text-amber-600 dark:text-white">
               Studio<span className="text-amber-600">Space</span>
             </span>
             <span className="text-[10px] font-semibold tracking-widest text-neutral-400 uppercase">
@@ -79,8 +108,8 @@ export default function Navbar() {
                 href={link.href}
                 className={`rounded-lg px-4 py-2 text-sm font-medium transition-all ${
                   active
-                    ? "bg-neutral-100 font-semibold text-neutral-900"
-                    : "text-neutral-600 hover:bg-neutral-50 hover:text-neutral-900"
+                    ? "bg-neutral-100 font-semibold text-neutral-900 dark:bg-neutral-800 dark:text-white"
+                    : "text-neutral-600 hover:bg-neutral-50 hover:text-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800/60 dark:hover:text-white"
                 }`}
               >
                 {link.name}
@@ -89,8 +118,16 @@ export default function Navbar() {
           })}
         </nav>
 
-        {/* Desktop Auth Section */}
+        {/* Desktop Auth & Theme Section */}
         <div className="hidden items-center gap-3 md:flex">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+            className="flex h-9 w-9 items-center justify-center rounded-xl border border-neutral-200/80 bg-neutral-50 text-neutral-700 transition hover:bg-neutral-100 dark:border-neutral-800 dark:bg-neutral-900 dark:text-amber-400 dark:hover:bg-neutral-800"
+          >
+            {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+          </button>
           {isPending ? (
             <div className="h-9 w-24 animate-pulse rounded-lg bg-neutral-100" />
           ) : session?.user ? (
@@ -101,9 +138,7 @@ export default function Navbar() {
                 className="flex items-center gap-2 rounded-xl border border-neutral-200/80 bg-neutral-50 py-1.5 px-3 text-sm font-semibold text-neutral-800 shadow-sm transition hover:bg-neutral-100"
                 aria-expanded={profileDropdownOpen}
               >
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-500 text-white font-bold text-xs">
-                  {session.user.name ? session.user.name.charAt(0).toUpperCase() : "U"}
-                </div>
+                {renderUserAvatar("h-8 w-8 text-xs")}
                 <span className="max-w-[120px] truncate text-xs font-semibold">
                   {session.user.name || session.user.email}
                 </span>
@@ -111,12 +146,12 @@ export default function Navbar() {
 
               {/* Profile Dropdown */}
               {profileDropdownOpen && (
-                <div className="absolute right-0 mt-2 w-56 rounded-2xl border border-neutral-200 bg-white p-2 shadow-xl">
-                  <div className="border-b border-neutral-100 px-3 py-2 text-xs">
-                    <p className="font-semibold text-neutral-900 truncate">
+                <div className="absolute right-0 mt-2 w-56 rounded-2xl border border-neutral-200 bg-white p-2 shadow-xl dark:border-neutral-800 dark:bg-neutral-900">
+                  <div className="border-b border-neutral-100 px-3 py-2 text-xs dark:border-neutral-800">
+                    <p className="font-semibold text-neutral-900 truncate dark:text-white">
                       {session.user.name}
                     </p>
-                    <p className="text-neutral-500 truncate">{session.user.email}</p>
+                    <p className="text-neutral-500 truncate dark:text-neutral-400">{session.user.email}</p>
                     <span className="mt-1 inline-block rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800 uppercase">
                       {session.user.role || "user"}
                     </span>
@@ -181,12 +216,20 @@ export default function Navbar() {
           )}
         </div>
 
-        {/* Mobile Menu Trigger */}
-        <div className="flex md:hidden">
+        {/* Mobile Menu Trigger & Theme Toggle */}
+        <div className="flex items-center gap-2 md:hidden">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+            className="flex h-9 w-9 items-center justify-center rounded-lg border border-neutral-200 bg-neutral-50 text-neutral-700 hover:bg-neutral-100 dark:border-neutral-800 dark:bg-neutral-900 dark:text-amber-400"
+          >
+            {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+          </button>
           <button
             type="button"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="inline-flex items-center justify-center rounded-lg p-2.5 text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
+            className="inline-flex items-center justify-center rounded-lg p-2.5 text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800 dark:hover:text-white"
             aria-expanded={mobileMenuOpen}
             aria-label="Toggle Navigation Menu"
           >
@@ -201,7 +244,7 @@ export default function Navbar() {
 
       {/* Mobile Drawer Menu */}
       {mobileMenuOpen && (
-        <div className="border-b border-neutral-200 bg-white px-4 pt-3 pb-6 md:hidden">
+        <div className="border-b border-neutral-200 bg-white px-4 pt-3 pb-6 md:hidden dark:border-neutral-800 dark:bg-neutral-950">
           <div className="space-y-1">
             {navLinks.map((link) => {
               const active = isActive(link.href);
@@ -229,9 +272,7 @@ export default function Navbar() {
               <div className="space-y-2">
                 <div className="rounded-xl bg-neutral-50 p-3">
                   <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-amber-500 text-white font-bold text-sm">
-                      {session.user.name ? session.user.name.charAt(0).toUpperCase() : "U"}
-                    </div>
+                    {renderUserAvatar("h-10 w-10 text-sm")}
                     <div className="truncate">
                       <p className="text-sm font-semibold text-neutral-900 truncate">
                         {session.user.name}
