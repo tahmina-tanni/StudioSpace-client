@@ -15,7 +15,10 @@ import {
   AlertCircle,
   X,
   Info,
-  Sparkles
+  Sparkles,
+  Calendar,
+  Clock,
+  CheckCircle2
 } from "lucide-react";
 import { toast } from "sonner";
 import Navbar from "@/components/Navbar";
@@ -30,6 +33,8 @@ export default function MyListingsPage() {
   const { data: session, isPending } = useSession();
 
   const [listings, setListings] = useState([]);
+  const [hostBookings, setHostBookings] = useState([]);
+  const [confirmingBookingId, setConfirmingBookingId] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
@@ -40,7 +45,7 @@ export default function MyListingsPage() {
   // 1. Client-Side Authentication Guard
   useEffect(() => {
     if (!isPending && !session?.user) {
-      router.push("/login");
+      router.push("/login?callbackUrl=%2Fmy-listings");
     }
   }, [isPending, session, router]);
 
@@ -76,6 +81,23 @@ export default function MyListingsPage() {
       }
 
       setListings(json.data);
+
+      // Also fetch incoming bookings for studios owned by this host
+      try {
+        const bookingsRes = await fetch(`${apiBaseUrl}/api/bookings/host-bookings`, {
+          cache: "no-store",
+          credentials: "include",
+          signal: controller.signal
+        });
+        if (bookingsRes.ok) {
+          const bookingsJson = await bookingsRes.json().catch(() => null);
+          if (bookingsJson?.success && Array.isArray(bookingsJson.data)) {
+            setHostBookings(bookingsJson.data);
+          }
+        }
+      } catch {
+        // Non-fatal if host bookings fail to load
+      }
     } catch (err) {
       if (err.name === "AbortError") {
         return;
@@ -114,6 +136,47 @@ export default function MyListingsPage() {
     if (isDeleting) return;
     setDeleteTarget(null);
   }, [isDeleting]);
+
+  const handleConfirmHostBooking = async (booking) => {
+    if (!booking?._id || confirmingBookingId || booking.status !== "Pending") return;
+    setConfirmingBookingId(booking._id);
+
+    try {
+      const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+      const response = await fetch(`${apiBaseUrl}/api/bookings/${booking._id}/confirm`, {
+        method: "PATCH",
+        credentials: "include"
+      });
+      const json = await response.json().catch(() => null);
+
+      if (response.ok && json?.success) {
+        const updated = json.data;
+        setHostBookings((prev) =>
+          prev.map((item) =>
+            item._id === booking._id
+              ? updated && typeof updated === "object"
+                ? updated
+                : { ...item, status: "Confirmed" }
+              : item
+          )
+        );
+        toast.success(json?.message || "Booking confirmed.");
+        return;
+      }
+
+      if (response.status === 401) {
+        toast.error("Your session has expired. Please sign in again.");
+        router.push("/login?callbackUrl=%2Fmy-listings");
+        return;
+      }
+
+      toast.error(json?.message || "Unable to confirm this booking.");
+    } catch {
+      toast.error("Network error while confirming booking.");
+    } finally {
+      setConfirmingBookingId(null);
+    }
+  };
 
   const handleConfirmDelete = async () => {
     if (!deleteTarget || isDeleting) return;
@@ -454,6 +517,97 @@ export default function MyListingsPage() {
                 );
               })}
             </div>
+          )}
+
+          {/* Incoming Host Booking Requests */}
+          {!isLoading && !error && (
+            <section className="mt-14 border-t border-neutral-200/80 pt-10 dark:border-neutral-800">
+              <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <h2 className="text-2xl font-extrabold tracking-tight text-neutral-900 dark:text-white">
+                    Incoming Booking Requests
+                  </h2>
+                  <p className="text-sm text-neutral-600 dark:text-neutral-400">
+                    Review and confirm pending reservations for your hosted studios.
+                  </p>
+                </div>
+                <span className="inline-flex w-fit rounded-full border border-neutral-200 bg-white px-4 py-1.5 text-xs font-bold text-neutral-700 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-200">
+                  {hostBookings.length} {hostBookings.length === 1 ? "Request" : "Requests"}
+                </span>
+              </div>
+
+              {hostBookings.length === 0 ? (
+                <div className="rounded-2xl border border-neutral-200/80 bg-white p-8 text-center text-sm text-neutral-500 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-400">
+                  No booking requests received for your studios yet.
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+                  {hostBookings.map((booking) => {
+                    const status = booking.status || "Pending";
+                    const isConfirming = confirmingBookingId === booking._id;
+                    return (
+                      <article
+                        key={booking._id}
+                        className="flex flex-col justify-between rounded-2xl border border-neutral-200/80 bg-white p-5 shadow-xs dark:border-neutral-800 dark:bg-neutral-900"
+                      >
+                        <div className="space-y-3">
+                          <div className="flex items-center justify-between gap-2">
+                            <span
+                              className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-bold ${
+                                status === "Confirmed"
+                                  ? "bg-emerald-50 text-emerald-700"
+                                  : status === "Cancelled"
+                                    ? "bg-neutral-100 text-neutral-600"
+                                    : "bg-amber-50 text-amber-800"
+                              }`}
+                            >
+                              {status}
+                            </span>
+                            <span className="text-sm font-extrabold text-neutral-900 dark:text-white">
+                              ${Number(booking.totalAmount || 0).toFixed(2)}
+                            </span>
+                          </div>
+
+                          <div>
+                            <h3 className="text-base font-bold text-neutral-900 dark:text-white line-clamp-1">
+                              {booking.studioTitle || "Studio"}
+                            </h3>
+                            <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                              Guest: {booking.guestName || booking.guestEmail || "Guest"}
+                            </p>
+                          </div>
+
+                          <div className="space-y-1 text-xs text-neutral-600 dark:text-neutral-400">
+                            <div className="flex items-center gap-1.5">
+                              <Calendar className="h-3.5 w-3.5 text-neutral-400" />
+                              <span>
+                                {booking.startTime ? new Date(booking.startTime).toLocaleString() : "N/A"}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-1.5">
+                              <Clock className="h-3.5 w-3.5 text-neutral-400" />
+                              <span>{booking.durationHours} hrs</span>
+                            </div>
+                          </div>
+                        </div>
+
+                        {status === "Pending" && (
+                          <button
+                            type="button"
+                            disabled={Boolean(confirmingBookingId)}
+                            onClick={() => handleConfirmHostBooking(booking)}
+                            className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-600 py-2.5 text-xs font-bold text-white transition hover:bg-emerald-700 disabled:opacity-50"
+                          >
+                            <CheckCircle2 className="h-4 w-4" />
+                            <span>{isConfirming ? "Confirming..." : "Confirm Booking"}</span>
+                          </button>
+                        )}
+                      </article>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
           )}
         </div>
       </main>

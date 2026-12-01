@@ -238,8 +238,8 @@ export default function BookingModal({ isOpen, onClose, studio }) {
 
       if (res.status === 201 && json?.success) {
         const booking = json.data;
-        toast.success("Booking confirmed!", {
-          description: `${booking.studioTitle} · ${booking.durationHours}h · $${booking.totalAmount} · Status: ${booking.status}`
+        toast.success("Booking request submitted!", {
+          description: `${booking.studioTitle} · ${booking.durationHours}h · $${booking.totalAmount} · Status: ${booking.status} (Pending host confirmation)`
         });
         // Reset state before navigating
         setBookingDate("");
