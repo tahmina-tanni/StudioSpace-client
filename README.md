@@ -1,36 +1,65 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# StudioSpace
 
-## Getting Started
+Peer-to-peer creative workspace and production studio sharing platform where creators can discover, filter, and book photography lofts, sound stages, podcast rooms, music suites, and art workshops, while studio hosts list and manage their spaces.
 
-First, run the development server:
+- **Live Frontend:** https://studiospace-client-sable.vercel.app
+- **Live Backend API:** https://studiospace-server-two-sigma.vercel.app
+- **Backend Repository:** https://github.com/tahmina-tanni/StudioSpace-server
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+---
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Core Features
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+- **Interactive Home Showcase:** 3-slide hero showcase, 5 studio discipline category cards with preselected `/studios?category=...` filtering, dynamically fetched Featured Studios (`?limit=6` from MongoDB), 4-step How Booking Works flow, and Host Guarantee section.
+- **Explore Studios Directory:** Real-time keyword search (title, location, category), category pill filtering, dynamic hourly-rate price slider, loading skeletons, and friendly empty states.
+- **Studio Details & Multi-Image Gallery:** Interactive gallery carousel, specifications grid, amenities list, host profile, and reservation modal.
+- **Authentication & Session Protection:** Better Auth email/password login and registration (with optional Photo URL, password strength checklist, and intended-route `callbackUrl` redirect), Google OAuth integration hook, HTTPOnly JWT cookie sessions, and Sonner toast feedback.
+- **Host Studio CRUD & Booking Confirmation:** Protected `/add-studio`, `/my-listings`, and `/studios/edit/[id]` routes with read-only host identity, custom delete confirmation modal, server-side ownership enforcement (`403`), and host booking confirmation (`Pending` → `Confirmed` with overlap prevention).
+- **Guest Bookings Management:** Protected `/my-bookings` page displaying `Pending`, `Confirmed`, `Completed`, and `Cancelled` status badges and modal-confirmed cancellation for `Pending` bookings.
+- **Light / Dark Theme & Custom 404:** Class-based light/dark mode toggle in the Navbar, responsive mobile/tablet/desktop layouts, and a branded 404 page.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+---
 
-## Learn More
+## Technology Stack
 
-To learn more about Next.js, take a look at the following resources:
+- **Frontend:** Next.js `16.4.6` (App Router), React `19.3.0`, Tailwind CSS `4.3.3` (`@tailwindcss/postcss`), `better-auth`, `lucide-react`, `sonner`
+- **Backend:** Node.js, Express `5.3.0`, MongoDB Native Driver `7.9.1`, Better Auth `1.7.28` (`mongodbAdapter` + `jwt`)
+- **Deployment:** Vercel (separate frontend and backend projects)
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+---
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Environment Variable Names
 
-## Deploy on Vercel
+Configure in `.env.local` locally (see `.env.example`) and in Vercel Project Settings:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- `NEXT_PUBLIC_API_URL` *(Backend base URL, e.g. `http://localhost:5000` locally or `https://studiospace-server-two-sigma.vercel.app` in production)*
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+*(Backend environment variable names are documented in `StudioSpace-server/README.md`: `PORT`, `NODE_ENV`, `CLIENT_URL`, `MONGODB_URI`, `DB_NAME`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, and optional `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`.)*
+
+---
+
+## Local Installation & Setup
+
+1. Clone and start the backend first:
+   ```bash
+   git clone https://github.com/tahmina-tanni/StudioSpace-server.git
+   cd StudioSpace-server
+   npm install
+   cp .env.example .env
+   npm run dev
+   ```
+2. Clone and start the frontend:
+   ```bash
+   git clone https://github.com/tahmina-tanni/StudioSpace-client.git
+   cd StudioSpace-client
+   npm install
+   cp .env.example .env.local
+   npm run dev
+   ```
+3. Open `http://localhost:3000`.
+
+---
+
+## Examiner Test Account Note
+
+No personal credentials are stored in this repository. To test authenticated workflows on the live deployment, register a fresh account at `/register` (or create a dedicated low-privilege demo account via the registration page and verify it before sharing).
