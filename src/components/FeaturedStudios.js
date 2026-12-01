@@ -23,7 +23,7 @@ export default function FeaturedStudios() {
 
     try {
       const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
-      const response = await fetch(`${apiBaseUrl}/api/studios`, {
+      const response = await fetch(`${apiBaseUrl}/api/studios?limit=6`, {
         cache: "no-store",
         signal: controller.signal
       });
@@ -63,25 +63,25 @@ export default function FeaturedStudios() {
   }, [fetchStudios]);
 
   return (
-    <section className="bg-neutral-50 py-20 lg:py-28">
+    <section className="bg-neutral-50 py-20 lg:py-28 dark:bg-neutral-900/50">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
         <div className="flex flex-col items-start justify-between gap-4 md:flex-row md:items-end mb-12">
           <div>
-            <div className="inline-block rounded-md bg-amber-100 px-3 py-1 text-xs font-semibold tracking-wider text-amber-800 uppercase">
+            <div className="inline-block rounded-md bg-amber-100 px-3 py-1 text-xs font-semibold tracking-wider text-amber-800 uppercase dark:bg-amber-500/20 dark:text-amber-300">
               Handpicked Production Sets
             </div>
-            <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-neutral-900 sm:text-4xl">
+            <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-neutral-900 dark:text-white sm:text-4xl">
               Featured Creative Studios
             </h2>
-            <p className="mt-2 text-base text-neutral-600 max-w-2xl">
+            <p className="mt-2 text-base text-neutral-600 dark:text-neutral-400 max-w-2xl">
               Curated workspaces renowned for exceptional natural light, professional equipment rosters, and stellar host reviews.
             </p>
           </div>
 
           <Link
             href="/studios"
-            className="group inline-flex items-center gap-2 text-sm font-semibold text-neutral-900 transition hover:text-amber-600"
+            className="group inline-flex items-center gap-2 text-sm font-semibold text-neutral-900 transition hover:text-amber-600 dark:text-neutral-200"
           >
             <span>View All Studios</span>
             <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
@@ -174,7 +174,7 @@ export default function FeaturedStudios() {
               return (
                 <article
                   key={studio._id}
-                  className="group flex flex-col overflow-hidden rounded-2xl border border-neutral-200/80 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl"
+                  className="group flex flex-col overflow-hidden rounded-2xl border border-neutral-200/80 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl dark:border-neutral-800 dark:bg-neutral-900"
                 >
                   {/* Image Container with Consistent Ratio */}
                   <div className="relative aspect-[16/10] w-full overflow-hidden bg-neutral-100">
@@ -228,7 +228,7 @@ export default function FeaturedStudios() {
                     </div>
 
                     {/* Title */}
-                    <h3 className="text-lg font-bold text-neutral-900 transition-colors group-hover:text-amber-600 line-clamp-1">
+                    <h3 className="text-lg font-bold text-neutral-900 transition-colors group-hover:text-amber-600 line-clamp-1 dark:text-white">
                       <Link href={`/studios/${studio._id}`}>
                         {studio.title}
                       </Link>
