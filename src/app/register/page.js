@@ -12,6 +12,7 @@ export default function RegisterPage() {
   const [formData, setFormData] = useState({
     name: "",
     email: "",
+    image: "",
     password: "",
     confirmPassword: ""
   });
@@ -47,13 +48,28 @@ export default function RegisterPage() {
       return;
     }
 
+    const trimmedImage = formData.image.trim();
+    if (trimmedImage) {
+      try {
+        const parsed = new URL(trimmedImage);
+        if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+          toast.error("Photo URL must use http or https protocol.");
+          return;
+        }
+      } catch {
+        toast.error("Please enter a valid Photo URL (e.g. https://example.com/avatar.jpg).");
+        return;
+      }
+    }
+
     setLoading(true);
 
     try {
       const result = await signUp.email({
         email: formData.email.trim(),
         password: formData.password,
-        name: formData.name.trim()
+        name: formData.name.trim(),
+        ...(trimmedImage ? { image: trimmedImage } : {})
       });
 
       if (result.error) {
@@ -71,7 +87,7 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col justify-center bg-neutral-50 px-4 py-12 sm:px-6 lg:px-8">
+    <div className="flex min-h-screen flex-col justify-center bg-neutral-50 px-4 py-12 sm:px-6 lg:px-8 dark:bg-neutral-950">
       <div className="sm:mx-auto sm:w-full sm:max-w-md">
         {/* Brand Header */}
         <Link href="/" className="flex items-center justify-center gap-3">
@@ -139,6 +155,27 @@ export default function RegisterPage() {
                   value={formData.email}
                   onChange={handleChange}
                   placeholder="creator@example.com"
+                  className="block w-full rounded-xl border border-neutral-300 px-4 py-3 text-sm text-neutral-900 placeholder-neutral-400 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 focus:outline-none transition"
+                />
+              </div>
+            </div>
+
+            {/* Photo URL (Optional) */}
+            <div>
+              <label
+                htmlFor="image"
+                className="block text-xs font-semibold uppercase tracking-wider text-neutral-700"
+              >
+                Photo URL <span className="font-normal normal-case text-neutral-400">(Optional)</span>
+              </label>
+              <div className="mt-1.5">
+                <input
+                  id="image"
+                  name="image"
+                  type="url"
+                  value={formData.image}
+                  onChange={handleChange}
+                  placeholder="https://images.unsplash.com/photo-..."
                   className="block w-full rounded-xl border border-neutral-300 px-4 py-3 text-sm text-neutral-900 placeholder-neutral-400 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 focus:outline-none transition"
                 />
               </div>
