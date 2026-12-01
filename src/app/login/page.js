@@ -1,11 +1,11 @@
 "use client";
 
-import { useState, Suspense } from "react";
+import { useState, useEffect, useRef, Suspense } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { toast } from "sonner";
 import { Eye, EyeOff, Building2, ArrowRight, Lock } from "lucide-react";
-import { signIn } from "@/lib/auth-client";
+import { signIn, handleOAuthErrorFromParams } from "@/lib/auth-client";
 
 function getSafeCallbackUrl(rawUrl) {
   if (typeof rawUrl === "string" && rawUrl.startsWith("/") && !rawUrl.startsWith("//")) {
@@ -16,8 +16,20 @@ function getSafeCallbackUrl(rawUrl) {
 
 function LoginFormContent() {
   const router = useRouter();
+  const pathname = usePathname();
   const searchParams = useSearchParams();
   const safeCallbackUrl = getSafeCallbackUrl(searchParams.get("callbackUrl"));
+  const handledOAuthErrorRef = useRef(null);
+
+  useEffect(() => {
+    handleOAuthErrorFromParams({
+      searchParams,
+      pathname,
+      router,
+      handledRef: handledOAuthErrorRef,
+      notify: toast
+    });
+  }, [searchParams, pathname, router]);
 
   const [formData, setFormData] = useState({
     email: "",
@@ -65,13 +77,15 @@ function LoginFormContent() {
     if (googleLoading || loading) return;
     setGoogleLoading(true);
     try {
-      const fullCallbackUrl =
-        typeof window !== "undefined"
-          ? `${window.location.origin}${safeCallbackUrl}`
-          : safeCallbackUrl;
+      const origin = typeof window !== "undefined" ? window.location.origin : "";
+      const fullCallbackUrl = origin ? `${origin}${safeCallbackUrl}` : safeCallbackUrl;
+      const loginQuery =
+        safeCallbackUrl !== "/" ? `?callbackUrl=${encodeURIComponent(safeCallbackUrl)}` : "";
+      const errorCallbackUrl = origin ? `${origin}/login${loginQuery}` : `/login${loginQuery}`;
       const result = await signIn.social({
         provider: "google",
-        callbackURL: fullCallbackUrl
+        callbackURL: fullCallbackUrl,
+        errorCallbackURL: errorCallbackUrl
       });
       if (result?.error) {
         toast.error(

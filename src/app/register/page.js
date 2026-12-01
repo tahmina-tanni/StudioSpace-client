@@ -1,14 +1,27 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useRef, Suspense } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { toast } from "sonner";
 import { Eye, EyeOff, Building2, Sparkles, ArrowRight, Check, X } from "lucide-react";
-import { signIn, signUp } from "@/lib/auth-client";
+import { signIn, signUp, handleOAuthErrorFromParams } from "@/lib/auth-client";
 
-export default function RegisterPage() {
+function RegisterFormContent() {
   const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const handledOAuthErrorRef = useRef(null);
+
+  useEffect(() => {
+    handleOAuthErrorFromParams({
+      searchParams,
+      pathname,
+      router,
+      handledRef: handledOAuthErrorRef,
+      notify: toast
+    });
+  }, [searchParams, pathname, router]);
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -25,11 +38,13 @@ export default function RegisterPage() {
     if (googleLoading || loading) return;
     setGoogleLoading(true);
     try {
-      const fullCallbackUrl =
-        typeof window !== "undefined" ? `${window.location.origin}/` : "/";
+      const origin = typeof window !== "undefined" ? window.location.origin : "";
+      const fullCallbackUrl = origin ? `${origin}/` : "/";
+      const errorCallbackUrl = origin ? `${origin}/register` : "/register";
       const result = await signIn.social({
         provider: "google",
-        callbackURL: fullCallbackUrl
+        callbackURL: fullCallbackUrl,
+        errorCallbackURL: errorCallbackUrl
       });
       if (result?.error) {
         toast.error(
@@ -367,5 +382,19 @@ export default function RegisterPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function RegisterPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center bg-neutral-50 dark:bg-neutral-950">
+          <div className="h-8 w-8 animate-spin rounded-full border-4 border-amber-500 border-t-transparent" />
+        </div>
+      }
+    >
+      <RegisterFormContent />
+    </Suspense>
   );
 }
